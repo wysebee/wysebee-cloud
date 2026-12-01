@@ -17,7 +17,7 @@
     "coverage:clean": "node scripts/coverage-report.mjs --clean"
   },
   "dependencies": {
-    "@dicebear/core": "9.4.2",
+    "@dicebear/core": "9.4.3",
     "@dicebear/glass": "9.4.2",
     "@dicebear/lorelei": "9.4.2",
     "@dicebear/notionists": "9.4.2",
