@@ -40,18 +40,22 @@ describe("the person's tools, forwarded to Wysebee Cloud", () => {
     expect(await call("GET", "/api/v1/tools")).toEqual({ status: 200, body: { ok: true } });
     expect(await call("POST", "/api/v1/tools", { kind: "website" })).toEqual({ status: 201, body: { id: "t1" } });
     await call("POST", "/api/v1/tools/test", { kind: "postgres" });
+    await call("POST", "/api/v1/tools/validate-sql", { sql: "select 1" });
     await call("GET", "/api/v1/tools/t%201");
+    await call("GET", "/api/v1/tools/t1/used-by");
     await call("PUT", "/api/v1/tools/t1", { name: "x" });
     expect(await call("DELETE", "/api/v1/tools/t1")).toEqual({ status: 204, body: null });
     await call("GET", "/api/v1/agents/a1/tools");
     await call("PUT", "/api/v1/agents/a1/tools", { kind: "news", tool_ids: [] });
     expect(cloud.sent.map((r) => `${r.method} ${r.path}`)).toEqual([
-      "GET /api/v1/tools", "POST /api/v1/tools", "POST /api/v1/tools/test", "GET /api/v1/tools/t%201",
-      "PUT /api/v1/tools/t1", "DELETE /api/v1/tools/t1", "GET /api/v1/agents/a1/tools", "PUT /api/v1/agents/a1/tools",
+      "GET /api/v1/tools", "POST /api/v1/tools", "POST /api/v1/tools/test", "POST /api/v1/tools/validate-sql",
+      "GET /api/v1/tools/t%201", "GET /api/v1/tools/t1/used-by", "PUT /api/v1/tools/t1", "DELETE /api/v1/tools/t1",
+      "GET /api/v1/agents/a1/tools", "PUT /api/v1/agents/a1/tools",
     ]);
     expect(cloud.sent[1].body).toEqual({ kind: "website" });
-    expect(cloud.sent[5].body).toBeUndefined();
-    expect(cloud.sent[7].body).toEqual({ kind: "news", tool_ids: [] });
+    expect(cloud.sent[3].body).toEqual({ sql: "select 1" });
+    expect(cloud.sent[7].body).toBeUndefined();
+    expect(cloud.sent[9].body).toEqual({ kind: "news", tool_ids: [] });
   });
 
   it("says Wysebee Cloud's refusal as its own; an agent's tools are reached by its id", async () => {

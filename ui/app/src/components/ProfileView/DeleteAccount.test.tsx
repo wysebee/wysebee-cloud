@@ -53,7 +53,22 @@ describe("DeleteAccountSection", () => {
   it("cancels with Escape", async () => {
     render(<DeleteAccountSection />);
     await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    await userEvent.keyboard("a");
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("stays open on Escape while deleting", async () => {
+    let release: (r: Response) => void = () => {};
+    calls.cloudFetch.mockImplementationOnce(() => new Promise<Response>((r) => (release = r)));
+    render(<DeleteAccountSection />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    await userEvent.click(screen.getByLabelText("I understand this cannot be undone."));
+    await userEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    release(new Response(JSON.stringify({ deleted: true })));
+    await waitFor(() => expect(calls.signOut).toHaveBeenCalled());
   });
 });

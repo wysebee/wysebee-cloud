@@ -150,8 +150,13 @@ export function Connections({ agentId, canEdit }: { agentId: string; canEdit: bo
   );
   /** A dialog's save: changed in the person's tools, or made and connected to this agent. */
   const keep = async (kind: ConnectionKind, row: Tool | undefined, body: ToolIn): Promise<Tool> => {
-    const saved = row ? await updateTool(row.id, body) : await createTool(body);
-    if (!row) await setAgentTools(agentId, kind, [...ids(kind), saved.id]);
+    let saved: Tool;
+    if (row) {
+      saved = await updateTool(row.id, body);
+    } else {
+      saved = await createTool(body);
+      await setAgentTools(agentId, kind, [...ids(kind), saved.id]);
+    }
     await load();
     return saved;
   };

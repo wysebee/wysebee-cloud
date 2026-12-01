@@ -10,7 +10,7 @@ vi.mock("./avatarGenerate", async (real) => ({ ...(await real<typeof import("./a
 
 import { AgentAvatarModal } from "./AgentAvatarModal";
 
-function setup(avatar = "🤖", onApply = vi.fn(async () => {})) {
+function setup(avatar = "🤖", onApply = vi.fn(async (_value: string) => {})) {
   const onClose = vi.fn();
   const utils = render(<AgentAvatarModal avatar={avatar} label="Bee" onApply={onApply} onClose={onClose} />);
   return { onApply, onClose, ...utils };

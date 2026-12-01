@@ -37,6 +37,18 @@ describe("the page's language", () => {
     expect(i18n.language).toBe("en");
   });
 
+  it("starts without a page to mark, as outside a browser", async () => {
+    vi.stubGlobal("document", undefined);
+    vi.resetModules();
+    try {
+      const { default: i18n } = await import("./index");
+      expect(i18n.language).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(document.documentElement.lang).toBe("");
+  });
+
   it("translates, falling back to English", async () => {
     await startsIn(["fr"]);
     const { default: i18n } = await import("./index");

@@ -70,10 +70,11 @@ export function ChartView({ code, source, labels }: { code: string; source: Char
     return () => window.removeEventListener("message", onMessage);
   }, [code, id, source]);
 
-  const ready = source.kind === "page" || srcDoc !== null;
+  // What the frame shows: its page, or its srcdoc once that is made; null until then.
+  const shows = source.kind === "page" ? { src: source.url } : srcDoc !== null ? { srcDoc } : null;
   return (
     <div className="flex flex-col gap-1">
-      {ready ? (
+      {shows ? (
         <iframe
           ref={frame}
           title={labels.title}
@@ -82,7 +83,7 @@ export function ChartView({ code, source, labels }: { code: string; source: Char
           sandbox="allow-scripts"
           className={cn("w-full rounded-md border-0 bg-transparent", error && "hidden")}
           style={{ height }}
-          {...(source.kind === "page" ? { src: source.url } : { srcDoc: srcDoc /* v8 ignore next -- @preserve: a srcdoc frame renders only once srcDoc is set */ ?? "" })}
+          {...shows}
         />
       ) : (
         !error && <div className="py-6 text-center text-xs text-stone-500 dark:text-stone-400">{labels.loading}</div>

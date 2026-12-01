@@ -154,8 +154,11 @@ describe("browser notifications", () => {
     await settle();
     expect(FakeNotification.shown).toHaveLength(1);
     stop();
+    // A read that fails leaves the first count to the feed.
+    const f = mockFetch({ "GET /api/v1/notifications/unread": reply(503, { detail: "down" }) });
     const again = m.startBrowserNotify(vi.fn());
-    mockFetch({ "GET /api/v1/notifications/unread": reply(503, { detail: "down" }) });
+    await vi.waitFor(() => expect(f.to("GET /api/v1/notifications/unread")).toHaveLength(1));
+    await settle();
     again();
   });
 });

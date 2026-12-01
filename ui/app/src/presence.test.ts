@@ -63,4 +63,23 @@ describe("presence", () => {
     await waitFor(() => expect(again.result.current).toHaveLength(1));
     again.unmount();
   });
+
+  it("shares one read among callers shown at once, and keeps reading until the last is gone", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.fetchBrowserLinks.mockResolvedValue({ links: [link("shelf", "connected")] });
+    const first = renderHook(() => useLinks());
+    const second = renderHook(() => useLinks());
+    await waitFor(() => expect(second.result.current).toHaveLength(1));
+    expect(api.fetchBrowserLinks).toHaveBeenCalledTimes(1);
+    first.unmount();
+    await act(async () => {
+      vi.advanceTimersByTime(PRESENCE_REFRESH_MS);
+    });
+    expect(api.fetchBrowserLinks).toHaveBeenCalledTimes(2);
+    second.unmount();
+    await act(async () => {
+      vi.advanceTimersByTime(PRESENCE_REFRESH_MS);
+    });
+    expect(api.fetchBrowserLinks).toHaveBeenCalledTimes(2);
+  });
 });

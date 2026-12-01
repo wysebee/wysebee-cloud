@@ -6,7 +6,7 @@ import * as api from "../../api";
 import { TYPES } from "../../../../test/agentTypes";
 import { forgetAgentTypes, loadAgentTypes } from "../../agentTypes";
 import { tool } from "../../../../test/tools";
-import { ToolCards } from "./ToolCards";
+import { LINK_REFRESH_MS, ToolCards } from "./ToolCards";
 import { dialogs } from "../common/confirm";
 
 const link = (over: Partial<api.BrowserLink> = {}): api.BrowserLink => ({
@@ -369,6 +369,10 @@ describe("ToolCards on the web", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(api.updateTool).toHaveBeenCalledWith("program-say", { name: "say", description: "Speak aloud", config: { command: say.command, args: say.args } }));
+    // Its pencil opens the dialog too.
+    await userEvent.click(screen.getByRole("button", { name: "Change wc" }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Change the local program tool" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     // Taken away: the tool stays the person's, in the library.
     await userEvent.click(screen.getByRole("button", { name: "Remove wc" }));
     await waitFor(() => expect(mine).toEqual(["program-say"]));
@@ -433,6 +437,23 @@ describe("ToolCards on the web", () => {
     setup({ mac_link: "m1", agent_type_id: "t-osx" });
     await openLibrary();
     expect(within(row("Local Folder")).getByText("On the computer")).toBeTruthy();
+  });
+
+  it("reads the Mac's link again every few seconds, keeping the last through a failed read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      have(program({ name: "say", description: "Speak", command: "say", args: [] }));
+      setup({ mac_link: "m1", agent_type_id: "t-osx" });
+      expect(await screen.findByText(/^Runs on Kim's Mac/)).toBeTruthy();
+      vi.mocked(api.fetchBrowserLinks).mockRejectedValueOnce(new Error("offline"));
+      await vi.advanceTimersByTimeAsync(LINK_REFRESH_MS);
+      expect(screen.getByText(/^Runs on Kim's Mac/)).toBeTruthy();
+      vi.mocked(api.fetchBrowserLinks).mockResolvedValue({ links: [link({ id: "m1", kind: "osx", browser: "Kim's Mac", paused: true })] });
+      await vi.advanceTimersByTimeAsync(LINK_REFRESH_MS);
+      expect(await screen.findByText("Runs on Kim's Mac · Paused in Wysebee Agent")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says a paused browser or Mac, and folders as the Mac reports them", async () => {
@@ -508,6 +529,10 @@ describe("ToolCards on the web", () => {
     // Installed: on its connection; changed from its line; removed.
     await userEvent.click(screen.getByRole("tab", { name: /^Installed tools/ }));
     expect(await screen.findByText("On shop")).toBeTruthy();
+    // Its pencil opens it too.
+    await userEvent.click(within(row("count_orders")).getByRole("button", { name: "Change count_orders" }));
+    expect(screen.getByRole("heading", { name: "Edit count_orders" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
     await userEvent.click(within(row("count_orders")).getByRole("button", { name: "Counts the orders." }));
     expect(screen.getByRole("heading", { name: "Edit count_orders" })).toBeTruthy();
     await userEvent.clear(screen.getByLabelText("Name"));

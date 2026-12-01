@@ -56,3 +56,12 @@ describe("a refusal for want of a plan", () => {
     }
   });
 });
+
+describe("a refusal whose body says nothing", () => {
+  it("is the status alone, whether the body is not JSON or JSON that is not an object", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Bad gateway", { status: 502 })));
+    await expect(cloudFetch("/api/v1/agents")).rejects.toMatchObject({ status: 502, code: undefined });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("null", { status: 500 })));
+    await expect(cloudFetch("/api/v1/agents")).rejects.toMatchObject({ status: 500, code: undefined });
+  });
+});

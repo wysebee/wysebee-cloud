@@ -65,6 +65,8 @@ describe("Sidebar", () => {
     expect(screen.queryByRole("menu")).toBeNull();
     expect(more.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(more);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menu")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).toBeNull();
     await userEvent.click(more);

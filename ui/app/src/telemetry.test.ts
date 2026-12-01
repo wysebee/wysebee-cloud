@@ -81,6 +81,10 @@ describe("telemetry", () => {
       throw new Error("blocked");
     });
     await expect(flush()).resolves.toBeUndefined();
+    // Nor when the post itself fails on its way.
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    track("Lost", {});
+    await expect(flush()).resolves.toBeUndefined();
     track("After", {});
     await flush();
     expect(events().map((e) => e.event)).toEqual(["After"]);
@@ -143,6 +147,11 @@ describe("telemetry", () => {
     // Shown again: nothing.
     document.dispatchEvent(new Event("visibilitychange"));
     expect(sent).toHaveLength(2);
+  });
+
+  it("masks a longer name whole, before a shorter name inside it", () => {
+    registerSensitiveNames(["agent-a", "agent-a-copy"]);
+    expect(redact("Open agent-a-copy, then agent-a")).toBe("Open <name>, then <name>");
   });
 
   it("masks every id and name in page names", () => {

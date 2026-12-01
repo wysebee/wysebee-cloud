@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
@@ -50,6 +50,28 @@ describe("ProfileView", () => {
     await userEvent.type(screen.getByLabelText("Display name"), " Annie ");
     await userEvent.click(save);
     expect(store.updateProfile).toHaveBeenCalledWith({ display_name: "Annie" });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Profile saved."));
+  });
+
+  it("saves nothing before the profile is read, nor when the name is unchanged", async () => {
+    store.current = null;
+    const view = render(<ProfileView />);
+    await userEvent.type(screen.getByLabelText("Display name"), "{Enter}");
+    store.current = { display_name: "Annie", avatar: null };
+    view.rerender(<ProfileView />);
+    expect((screen.getByLabelText("Display name") as HTMLInputElement).value).toBe("Annie");
+    await userEvent.type(screen.getByLabelText("Display name"), "{Enter}");
+    expect(store.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("saves once when the form is sent again while saving", async () => {
+    let release: (p: Profile) => void = () => {};
+    store.updateProfile.mockImplementationOnce(() => new Promise<Profile>((r) => (release = r)));
+    render(<ProfileView />);
+    await userEvent.type(screen.getByLabelText("Display name"), "Annie{Enter}");
+    fireEvent.submit(screen.getByLabelText("Display name").closest("form")!);
+    expect(store.updateProfile).toHaveBeenCalledTimes(1);
+    release({ display_name: "Annie", avatar: null });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Profile saved."));
   });
 

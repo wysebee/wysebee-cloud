@@ -154,6 +154,16 @@ describe("SkillsNav", () => {
     await userEvent.clear(field());
     await userEvent.type(field(), "weekly-report{Enter}");
     expect(await screen.findByRole("button", { name: "weekly-report" })).toBeTruthy();
+    // Leaving the box while its name is being saved sends it once.
+    let release: (v: unknown) => void = () => {};
+    f.set("PUT /api/v1/skills/s1", () => new Promise((r) => (release = r)));
+    await userEvent.click(screen.getByRole("button", { name: "Rename weekly-report" }));
+    const box = screen.getByRole("textbox", { name: "Rename weekly-report" });
+    await userEvent.type(box, "-2{Enter}");
+    fireEvent.blur(box);
+    expect(f.to("PUT /api/v1/skills/s1")).toHaveLength(3);
+    release(skill("s1", "weekly-report-2"));
+    expect(await screen.findByRole("button", { name: "weekly-report-2" })).toBeTruthy();
   });
 
   it("adds a file, a folder or files from the computer from a + menu", async () => {
@@ -179,6 +189,8 @@ describe("SkillsNav", () => {
     await userEvent.click(plus);
     expect(screen.queryByRole("menu")).toBeNull();
     await userEvent.click(plus);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menu")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).toBeNull();
     await userEvent.click(plus);

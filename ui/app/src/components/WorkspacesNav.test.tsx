@@ -193,9 +193,12 @@ describe("WorkspacesNav", () => {
   });
 
   it("renames a workspace in place from its pencil", async () => {
+    let release = () => {};
     const { f } = setup(null, null, {
       "PUT /api/v1/workspaces/p1": (r: FakeRequest) =>
-        (r.body as { name: string }).name === "Other" ? reply(409, { detail: "You already have a workspace named 'Other'." }) : workspace("p1", (r.body as { name: string }).name),
+        (r.body as { name: string }).name === "Other"
+          ? new Promise<void>((done) => (release = done)).then(() => reply(409, { detail: "You already have a workspace named 'Other'." }))
+          : workspace("p1", (r.body as { name: string }).name),
     });
     const error = vi.spyOn(toast, "error").mockImplementation(() => "");
     await screen.findByRole("button", { name: "Docs" });
@@ -206,6 +209,9 @@ describe("WorkspacesNav", () => {
     expect(field().value).toBe("Docs");
     await userEvent.clear(field());
     await userEvent.type(field(), "Other{Enter}");
+    // Leaving the box while the name is being saved sends it once.
+    fireEvent.blur(field());
+    release();
     await waitFor(() => expect(error).toHaveBeenCalledWith("You already have a workspace named 'Other'."));
     expect(field()).toBeTruthy();
     // Escape leaves it as it was; so do the same name and an empty one, sending nothing.
@@ -271,6 +277,7 @@ describe("WorkspacesNav", () => {
 
   it("renames a folder in place when its name is double-clicked, keeping what was open", async () => {
     let renames = 0;
+    let release = () => {};
     const { f, onSelect } = setup("p1", null, {
       "GET /api/v1/workspaces/p1": () =>
         renames === 0
@@ -278,7 +285,7 @@ describe("WorkspacesNav", () => {
           : { ...tree, files: [{ path: "README.md", size: 9 }, { path: "Handbook/setup.md", size: 5 }], folders: ["Handbook", "Handbook/deep", "other"] },
       "PATCH /api/v1/workspaces/p1/folders/guide": (r: FakeRequest) => {
         const name = (r.body as { name: string }).name;
-        if (name === "Taken") return reply(409, { detail: "'Taken' is already there." });
+        if (name === "Taken") return new Promise<void>((done) => (release = done)).then(() => reply(409, { detail: "'Taken' is already there." }));
         renames++;
         return { path: name };
       },
@@ -305,7 +312,10 @@ describe("WorkspacesNav", () => {
     await userEvent.dblClick(screen.getByRole("button", { name: "guide" }));
     await userEvent.clear(field());
     await userEvent.type(field(), "Taken{Enter}");
+    fireEvent.blur(field());
+    release();
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("'Taken' is already there."));
+    expect(f.to("PATCH /api/v1/workspaces/p1/folders/guide")).toHaveLength(1);
     // Renamed: shown under its new path, it and what was open in it still unfolded.
     await userEvent.clear(field());
     await userEvent.type(field(), "Handbook{Enter}");
@@ -358,12 +368,13 @@ describe("WorkspacesNav", () => {
 
   it("renames a file or page in place when its name is double-clicked, opening it there", async () => {
     let renamed: string | null = null;
+    let release = () => {};
     const files = () => [{ path: "README.md", size: 9 }, { path: "guide/setup.md", size: 5 }, { path: renamed === "q4" ? "q4.html" : "sales.html", size: 5 }];
     const { f, onSelect } = setup("p1", null, {
       "GET /api/v1/workspaces/p1": () => ({ ...tree, files: files().map((x) => (renamed === "Intro" && x.path === "README.md" ? { ...x, path: "Intro.md" } : x)) }),
       "PATCH /api/v1/workspaces/p1/files/README.md": (r: FakeRequest) => {
         const name = (r.body as { name: string }).name;
-        if (name === "guide.md") return reply(409, { detail: "'guide.md' is already there." });
+        if (name === "guide.md") return new Promise<void>((done) => (release = done)).then(() => reply(409, { detail: "'guide.md' is already there." }));
         renamed = "Intro";
         return { path: name };
       },
@@ -392,7 +403,10 @@ describe("WorkspacesNav", () => {
     await userEvent.dblClick(screen.getByRole("button", { name: "README.md" }));
     await userEvent.clear(field());
     await userEvent.type(field(), "guide.md{Enter}");
+    fireEvent.blur(field());
+    release();
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("'guide.md' is already there."));
+    expect(f.to("PATCH /api/v1/workspaces/p1/files/README.md")).toHaveLength(1);
     await userEvent.clear(field());
     await userEvent.type(field(), "Intro{Enter}");
     await waitFor(() => expect(onSelect).toHaveBeenLastCalledWith("p1", "Intro.md"));
@@ -435,6 +449,8 @@ describe("WorkspacesNav", () => {
     await userEvent.click(plus);
     expect(screen.queryByRole("menu")).toBeNull();
     await userEvent.click(plus);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menu")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).toBeNull();
     await userEvent.click(plus);

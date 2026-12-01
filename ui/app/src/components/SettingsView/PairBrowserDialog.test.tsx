@@ -294,6 +294,15 @@ describe("PairBrowserDialog", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(onPaired).not.toHaveBeenCalled();
     expect(f.calls.filter((c) => c.path === "/api/v1/browser-links/offers/o3")).toHaveLength(1);
+    // Closed while a look that fails is out: no look follows either.
+    const third = render(<PairingQr pollMs={5} onPaired={onPaired} />);
+    await waitFor(() => expect(f.calls.filter((c) => c.path === "/api/v1/browser-links/offers").length).toBe(3));
+    made({ id: "o3", token: "V".repeat(43), expires_in: 600 });
+    await waitFor(() => expect(f.calls.filter((c) => c.path === "/api/v1/browser-links/offers/o3")).toHaveLength(2));
+    third.unmount();
+    looked(reply(502, { detail: "blip" }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(f.calls.filter((c) => c.path === "/api/v1/browser-links/offers/o3")).toHaveLength(2);
   });
 
   it("shows no QR code for a browser, a Mac or a PC", () => {
