@@ -391,6 +391,16 @@ describe("the profile and the look, changed on the web", () => {
     expect((await call("PUT", "/api/v1/profile", { display_name: 3 })).status).toBe(422);
   });
 
+  it("keeps the picture it replaced while one of the person's agents shows it", async () => {
+    const cloud = fakeCloud();
+    cloud.state.assets.shared = "PNG";
+    cloud.state.profile = { display_name: "Sam", avatar: "asset:shared" };
+    cloud.agent("helper", { label: "Helper", avatar: "asset:shared" });
+    expect((await call("PUT", "/api/v1/profile", { avatar: "🦊" })).status).toBe(200);
+    expect(cloud.state.profile.avatar).toBe("🦊");
+    expect(cloud.state.assets.shared).toBe("PNG");
+  });
+
   it("saves the look on Wysebee's settings, keeping the rest", async () => {
     const cloud = fakeCloud();
     expect((await call("PUT", "/api/v1/config/appearance", { theme: "light" })).body).toEqual({ theme: "light" });

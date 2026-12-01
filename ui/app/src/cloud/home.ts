@@ -166,7 +166,8 @@ async function avatarToStore(sent: unknown, stored: unknown): Promise<string> {
 
 /** `PUT /api/v1/profile`: change what is sent — a name ("" clears
  * it), a picture (a data URL, uploaded as an asset first), an emoji, or null to remove it — and
- * delete the picture it replaced. Answers the profile as the page reads it. */
+ * delete the picture it replaced once nothing names it: an asset is named by its bytes, so one
+ * of the person's agents may show the same one. Answers the profile as the page reads it. */
 async function saveProfile(sent: Record<string, unknown>): Promise<Record<string, unknown>> {
   const before = await personProfile();
   const changes: Record<string, unknown> = {};
@@ -184,7 +185,7 @@ async function saveProfile(sent: Record<string, unknown>): Promise<Record<string
   const next = parseObject(await (await cloudFetch("/api/v1/profile", { method: "PUT", body: JSON.stringify(changes) })).json());
   const asset = (p: Record<string, unknown>) => (str(p.avatar).startsWith(ASSET) ? str(p.avatar).slice(ASSET.length) : null);
   const old = asset(before);
-  if (old && old !== asset(next)) await deleteAsset(old);
+  if (old && old !== asset(next) && !(await allAgents()).some((a) => a.config.avatar === ASSET + old)) await deleteAsset(old);
   return { display_name: str(next.display_name), avatar: await picture(next.avatar) };
 }
 
