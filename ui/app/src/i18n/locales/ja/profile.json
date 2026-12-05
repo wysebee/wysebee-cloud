@@ -33,6 +33,7 @@
       "perMonth": "{{price}} / 月",
       "free": "無料",
       "planDevices": "登録デバイス {{devices}} 台、同時オンライン {{online}} 台",
+      "planCredits": "月 {{credits}} クレジット（1 クレジット = ツール呼び出し 1 回）",
       "planRelay": "月 {{size}} のリレー通信",
       "planStorage": "{{size}} のストレージ",
       "planPublicPages": "ページを公開で共有",
@@ -62,7 +63,11 @@
       "onlineLabel": "オンラインのデバイス",
       "relay": "今月のリレー通信 {{used}} / {{limit}}",
       "relayLabel": "リレー通信",
-      "relayWhat": "リレー通信とは、Wysebee Cloud を経由して AI アプリとデバイスの間でやり取りされるデータです。{{date}} にリセットされます。"
+      "relayWhat": "リレー通信とは、Wysebee Cloud を経由して AI アプリとデバイスの間でやり取りされるデータです。{{date}} にリセットされます。",
+      "credits": "今月 {{limit}} クレジット中 {{used}} を使用",
+      "creditsLabel": "クレジット",
+      "bonus_other": "ほかにボーナスクレジット {{credits}}（先に使われ、期限はありません）",
+      "creditsWhat": "1 クレジットは、AI アプリが Wysebee を通じて行うツール呼び出し 1 回です。プランのクレジットは {{date}} にリセットされます。"
     },
     "paywall": {
       "title": "Wysebee Cloud を使い始めるにはプランを選んでください",

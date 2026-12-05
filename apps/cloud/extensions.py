@@ -9,7 +9,8 @@ What an extension may give:
 - **a policy** (:class:`Policy`) — what a person may do, asked where it matters: every route of
   theirs but their account (:func:`require_access`, on the routers in apps/cloud/main.py),
   Wysebee Assistant's tools (apps/cloud/agent_mcp.py), a scheduled task's run
-  (apps/cloud/task_runner.py), pairing a device and each call to one
+  (apps/cloud/task_runner.py), each tool call that counts and what it spends
+  (apps/cloud/tool_calls.py), pairing a device and each call to one
   (apps/cloud/browser_links.py), sharing a page publicly (apps/cloud/workspace_pages.py) and
   their storage quota (apps/cloud/storage.py). A refusal is
   a :class:`Refusal` — status, code and sentence — that the person or their AI app is told as
@@ -54,7 +55,9 @@ from apps.cloud.deps import get_session
 # The version of this interface. Bump it when a Policy method or an Extension field changes.
 # 2 (2026-11-21): Extension.agent_types, the agent type packs (apps/cloud/agent_packs.py).
 # 3 (2026-11-27): Policy.may_share, sharing a page publicly (apps/cloud/workspace_pages.py).
-API = 3
+# 4 (2026-12-05): Policy.may_tool_call and Policy.tool_called, each tool call that counts
+#   (apps/cloud/tool_calls.py) — a deployment's credits.
+API = 4
 
 
 @dataclass(frozen=True)
@@ -102,6 +105,18 @@ class Policy:
     async def may_share(self, session: AsyncSession, user_id: str) -> Refusal | None:
         """Share a page publicly — asked when they share one, and each time a shared one of
         theirs is opened, so one shared before stops showing once they may no longer."""
+        return None
+
+    async def may_tool_call(self, session: AsyncSession, user_id: str, now: datetime) -> Refusal | None:
+        """Run one more tool that counts (apps/cloud/tool_calls.py) — through Wysebee Assistant,
+        from a page or as a task's step — asked before it runs. Tools that only show what there
+        is are not asked about."""
+        return None
+
+    async def tool_called(self, session: AsyncSession, user_id: str, now: datetime) -> None:
+        """One tool call that counts was answered, and counted: the extension's own bookkeeping
+        (e.g. spend a credit), in its own transaction, committed after. Best effort: a failure is
+        logged and the person keeps their answer."""
         return None
 
     async def storage_quota(self, session: AsyncSession, user_id: str) -> int | None:

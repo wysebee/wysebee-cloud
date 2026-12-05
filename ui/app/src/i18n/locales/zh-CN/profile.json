@@ -33,6 +33,7 @@
       "perMonth": "{{price}} / 月",
       "free": "免费",
       "planDevices": "{{devices}} 台注册设备，同时在线 {{online}} 台",
+      "planCredits": "每月 {{credits}} 积分（1 积分 = 1 次工具调用）",
       "planRelay": "每月 {{size}} 中继流量",
       "planStorage": "{{size}} 存储空间",
       "planPublicPages": "公开分享页面",
@@ -62,7 +63,11 @@
       "onlineLabel": "在线设备",
       "relay": "本月中继流量 {{used}} / {{limit}}",
       "relayLabel": "中继流量",
-      "relayWhat": "中继流量是你的 AI 应用与设备之间经由 Wysebee Cloud 传输的数据，将于 {{date}} 重新计算。"
+      "relayWhat": "中继流量是你的 AI 应用与设备之间经由 Wysebee Cloud 传输的数据，将于 {{date}} 重新计算。",
+      "credits": "本月已用 {{used}} / {{limit}} 积分",
+      "creditsLabel": "积分",
+      "bonus_other": "另有 {{credits}} 奖励积分，优先使用，永不过期",
+      "creditsWhat": "1 积分就是你的 AI 应用通过 Wysebee 进行的 1 次工具调用。套餐积分将于 {{date}} 重新计算。"
     },
     "paywall": {
       "title": "选择一个套餐，开始使用 Wysebee Cloud",

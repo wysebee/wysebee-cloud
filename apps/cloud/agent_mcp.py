@@ -47,6 +47,7 @@ import json
 import logging
 import time
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 
 import jwt
@@ -592,9 +593,18 @@ async def _page_call(request: Request, user: User, rid: Any, tool: str, args: di
     except Exception as exc:  # noqa: BLE001 — answer the AI app, whatever happened
         logger.exception("assistant_tool_failed")
         answer, is_error = failed(tool, exc), True
-    if not is_error and tool not in task_runner.FREE and tool not in tool_drafts.FREE:
+    if not is_error and counts(tool):
         await tool_calls.count_one(request.app.state, user.sub)
     return JSONResponse(_rpc_result(rid, _tool_text(answer, is_error)))
+
+
+def counts(tool: Any) -> bool:
+    """Whether a call of ``tool`` counts (apps/cloud/tool_calls.py): an agent's tool, and every
+    one of Wysebee Assistant's own but those that only show what there is."""
+    if tool in (READ_CALL, WRITE_CALL):
+        return True
+    own = tool in workspace_assistant.TOOL_NAMES or tool in task_runner.TOOL_NAMES or tool in tool_drafts.TOOL_NAMES
+    return own and tool not in task_runner.FREE and tool not in tool_drafts.FREE
 
 
 # --- the server ----------------------------------------------------------------------------
@@ -648,11 +658,14 @@ async def mcp(request: Request) -> Response:
         return JSONResponse(_rpc_result(rid, {method.split("/")[0]: []}))
     if method != "tools/call":
         return _rpc_error(rid, -32601, f"Method not found: {method}")
-    # Refused by the deployment's policy (apps/cloud/extensions.py): every tool says why.
-    async with request.app.state.db.sessionmaker() as session:
-        refusal = await request.app.state.policy.may_use(session, user.sub)
     tool = params.get("name")
     args = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+    # Refused by the deployment's policy (apps/cloud/extensions.py): every tool says why — and a
+    # tool that counts, why not one more (apps/cloud/tool_calls.py).
+    async with request.app.state.db.sessionmaker() as session:
+        refusal = await request.app.state.policy.may_use(session, user.sub)
+        if refusal is None and counts(tool):
+            refusal = await request.app.state.policy.may_tool_call(session, user.sub, datetime.now(UTC))
     if refusal is not None:
         if tool in (READ_CALL, WRITE_CALL):
             await agent_activity.record(

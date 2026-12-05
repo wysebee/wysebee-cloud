@@ -33,6 +33,7 @@
       "perMonth": "{{price}} / month",
       "free": "Free",
       "planDevices": "{{devices}} registered devices, {{online}} online at once",
+      "planCredits": "{{credits}} credits a month (1 credit = 1 tool call)",
       "planRelay": "{{size}} of relay traffic a month",
       "planStorage": "{{size}} of storage",
       "planPublicPages": "Share pages publicly",
@@ -62,7 +63,12 @@
       "onlineLabel": "Devices online",
       "relay": "{{used}} of {{limit}} relay traffic this month",
       "relayLabel": "Relay traffic",
-      "relayWhat": "Relay traffic is what passes between your AI app and your devices through Wysebee Cloud. It starts over on {{date}}."
+      "relayWhat": "Relay traffic is what passes between your AI app and your devices through Wysebee Cloud. It starts over on {{date}}.",
+      "credits": "{{used}} of {{limit}} credits used this month",
+      "creditsLabel": "Credits",
+      "bonus_one": "Plus {{credits}} bonus credit, used first — it never expires",
+      "bonus_other": "Plus {{credits}} bonus credits, used first — they never expire",
+      "creditsWhat": "A credit is one tool call your AI app makes through Wysebee. Your plan's credits start over on {{date}}."
     },
     "paywall": {
       "title": "Choose a plan to start using Wysebee Cloud",

@@ -39,7 +39,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.cloud import agent_activity
+from apps.cloud import agent_activity, tool_calls
 from apps.cloud.auth import User, current_user
 from apps.cloud.deps import get_session
 from apps.cloud.extensions import require_access
@@ -139,6 +139,11 @@ async def call_tool(page_id: str, body: ToolCall, request: Request, user: User =
         )
         raise HTTPException(status_code=429, detail=f"A page runs at most {RATE_PER_MINUTE} tools a minute: wait a moment.")
     await session.close()
+    # One that counts: the deployment may say no (apps/cloud/tool_calls.py).
+    said = await tool_calls.may_call(request.app.state, user.sub)
+    if said is not None:
+        await agent_activity.record(request.app.state, user.sub, served.name, tool, body.arguments, agent_activity.REFUSED, said.detail, agent_activity.PAGE)
+        return {"text": said.detail, "images": [], "is_error": True}
     out = await agent_mcp.run_tool(request, user.sub, served, tool, body.arguments, read_only=reads)
     images = [{"media_type": i["media_type"], "data": i["data"]} for i in out.images if isinstance(i, dict) and i.get("data") and i.get("media_type")]
     return {"text": out.text, "images": images, "is_error": out.is_error}

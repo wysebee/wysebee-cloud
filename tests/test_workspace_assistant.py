@@ -1026,6 +1026,28 @@ def test_a_page_tool_call_that_cannot_run_says_why(client, me, users):
 
 
 @needs_db
+def test_a_page_tool_call_the_deployment_refuses_never_runs(client, me, monkeypatch):
+    from apps.cloud.extensions import Policy, Refusal
+
+    asked: list = []
+
+    async def link(*_a, **_k):
+        asked.append(1)
+        return {"ok": True, "result": {}}
+
+    class NoCredits(Policy):
+        async def may_tool_call(self, session, user_id, now):
+            return Refusal(402, "credit_limit", "No credits left.")
+
+    monkeypatch.setattr(browser_links, "run_op", link)
+    monkeypatch.setattr(client.app.state, "policy", NoCredits())
+    _paired(client, me, "Scout")
+    page = _page(client, me)
+    assert _run(client, me, page, "browser_screenshot", allow="once").json() == {"text": "No credits left.", "images": [], "is_error": True}
+    assert asked == []
+
+
+@needs_db
 def test_a_page_runs_at_most_so_many_tools_a_minute(client, me, monkeypatch):
     from apps.cloud import page_tools
 

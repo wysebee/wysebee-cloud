@@ -70,6 +70,35 @@ describe("BillingTab", () => {
     expect(card.parentElement?.className).toContain("sm:grid-cols-3");
   });
 
+  it("shows each plan's credits a month, the month's credits spent and any bonus credits left", async () => {
+    const withCredits = plans(true).map((p) => ({ ...p, credits: p.id === "small" ? 3000 : 10000 }));
+    const status = { ...small, limits: { ...small.limits, credits: 3000 }, usage: { ...usage, credits: 2850, bonus_credits: 120 } };
+    mockFetch({ [PLAN]: status, [STORAGE]: storage, [BILLING]: { ...onSmall(), plans: withCredits } });
+    const { unmount } = render(<BillingTab />);
+    expect(within(await screen.findByTestId("plan-small")).getByText("3,000 credits a month (1 credit = 1 tool call)")).toBeTruthy();
+    expect(within(screen.getByTestId("plan-large")).getByText("10,000 credits a month (1 credit = 1 tool call)")).toBeTruthy();
+    expect(await screen.findByText("2,850 of 3,000 credits used this month")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Credits" }).getAttribute("aria-valuenow")).toBe("2850");
+    expect(screen.getByTestId("bonus-credits").textContent).toBe("Plus 120 bonus credits, used first — they never expire");
+    expect(screen.getByText(/Your plan's credits start over on December 1\./)).toBeTruthy();
+    unmount();
+    // One bonus credit; none: no line. A server without credits shows neither.
+    mockFetch({ [PLAN]: { ...status, usage: { ...status.usage, bonus_credits: 1 } }, [STORAGE]: storage, [BILLING]: onSmall() });
+    const one = render(<BillingTab />);
+    expect((await screen.findByTestId("bonus-credits")).textContent).toBe("Plus 1 bonus credit, used first — it never expires");
+    one.unmount();
+    mockFetch({ [PLAN]: { ...status, usage: { ...status.usage, bonus_credits: 0 } }, [STORAGE]: storage, [BILLING]: onSmall() });
+    const zero = render(<BillingTab />);
+    expect(await screen.findByText("2,850 of 3,000 credits used this month")).toBeTruthy();
+    expect(screen.queryByTestId("bonus-credits")).toBeNull();
+    zero.unmount();
+    mockFetch({ [PLAN]: small, [STORAGE]: storage, [BILLING]: onSmall() });
+    render(<BillingTab />);
+    expect(await screen.findByText("1 of 2 registered devices")).toBeTruthy();
+    expect(screen.queryByRole("progressbar", { name: "Credits" })).toBeNull();
+    expect(screen.queryByText(/credits a month/)).toBeNull();
+  });
+
   it("marks the plan subscribed to, shows its usage, offers Manage subscription, and lists the payments", async () => {
     mockFetch({ [PLAN]: small, [STORAGE]: storage, [BILLING]: { ...onSmall(), purchases: [payment("in_1", "paid"), payment("in_2", "failed")] } });
     render(<BillingTab />);

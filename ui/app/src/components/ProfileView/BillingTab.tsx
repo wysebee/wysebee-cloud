@@ -154,7 +154,8 @@ export function BillingTab() {
   );
 }
 
-/** One plan: its name, price ("Free" for none), devices, relay traffic, file storage and
+/** One plan: its name, price ("Free" for none), devices, credits a month (when the server says),
+ * relay traffic, file storage and
  * whether it shares pages publicly (when the server says); "Current plan" on the
  * one the person is on, else Subscribe when it can be chosen — Start free trial, and how long
  * the trial is, when its link starts with one. */
@@ -182,6 +183,7 @@ function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
       )}
       <ul className={cn(muted, "flex-1 space-y-1 text-xs")}>
         <li>{t("profile.billing.planDevices", { devices: number(plan.devices), online: number(plan.online) })}</li>
+        {plan.credits !== undefined && <li>{t("profile.billing.planCredits", { credits: number(plan.credits) })}</li>}
         <li>{t("profile.billing.planRelay", { size: size(plan.relay_bytes) })}</li>
         {!!plan.storage && <li>{t("profile.billing.planStorage", { size: size(plan.storage) })}</li>}
         {plan.public_pages !== undefined && <li>{t(plan.public_pages ? "profile.billing.planPublicPages" : "profile.billing.planPrivatePages")}</li>}

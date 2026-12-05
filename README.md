@@ -1043,8 +1043,10 @@ An extension may give:
   `may_use` (every route of theirs but their account and usage — `require_access` on the
   routers in `apps/cloud/main.py` — Wysebee Assistant's tools, a scheduled task's run),
   `may_pair` (pairing a device; the code stays good after a refusal), `may_call` (each call to
-  a device), `may_share` (sharing a page publicly, and opening one shared; API 3, 2026-11-27)
-  and `storage_quota`. A refusal is a `Refusal(status, code, detail, more)`, answered
+  a device), `may_share` (sharing a page publicly, and opening one shared; API 3, 2026-11-27),
+  `may_tool_call` (before each tool that counts runs — Wysebee Assistant's, a page's, a task's
+  step; API 4, 2026-12-05), `tool_called` (told of each one counted, for the extension's own
+  bookkeeping, e.g. credits; best effort) and `storage_quota`. A refusal is a `Refusal(status, code, detail, more)`, answered
   `{"detail", "code", ...more}` (to an AI app: the sentence). The last extension with a policy
   decides; the default refuses nothing.
 - **routes**, served under `/api`;
@@ -1078,7 +1080,7 @@ statistic here; an extension's policy may limit it. Counting is best effort (a f
 ### Tool calls, counted per person and month
 
 **Each person's tool calls are counted** (2026-11-03, `apps/cloud/tool_calls.py`, table
-`ai_turn_counts`, migration 0032) — **a statistic, no limit** here (credits, with an allowance, until 2026-11-21). **One is one tool call answered through Wysebee Assistant**: an agent's tool run by
+`ai_turn_counts`, migration 0032) — **a statistic, no limit** here (credits, with an allowance, until 2026-11-21); a deployment's extension may set one (`may_tool_call`, asked before each tool that counts runs, and `tool_called`, told of each one counted — the hosted service's credits). **One is one tool call answered through Wysebee Assistant**: an agent's tool run by
 `call_agent_tool`, a page tool, or a scheduled task's step. `list_agents` and
 `list_agent_tools` are not counted; a call refused, failed or timed out is not counted. **Per
 calendar month, UTC**: one row per person and month (`YYYY-MM`), added to by one upsert, so a

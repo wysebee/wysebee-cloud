@@ -4,6 +4,7 @@ pages are told, and their own migrations. The extension is the tests' own
 (tests/fake_extension); the database tests are skipped without WYSEBEE_TEST_DATABASE_URL."""
 
 import asyncio
+import logging
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -13,11 +14,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from apps.cloud import extensions
+from apps.cloud import extensions, task_runner, tool_calls
+from apps.cloud.agent_chat import toolbox as cloud_tools
 from apps.cloud.config import Settings
 from apps.cloud.extensions import API, Extension, Policy
 from tests import fake_extension
-from tests.cloud_agent_fixtures import _client
+from tests.cloud_agent_fixtures import _agent, _client
 from tests.conftest import make_client, needs_db
 from tests.test_agent_mcp import _call, _signed, fake_verifier  # noqa: F401 — fixtures
 from tests.test_browser_links import BASE, FAST, Extension as Device, refusal
@@ -34,7 +36,7 @@ def test_the_settings_name_the_extensions_and_each_must_match_the_interface() ->
     assert extensions.names(Settings(extensions=f" {FAKE} , ,tests.old_extension")) == [FAKE, "tests.old_extension"]
     [ext] = extensions.load(Settings(extensions=FAKE))
     assert ext.name == FAKE and ext.web_features == {"billing": True}
-    with pytest.raises(RuntimeError, match="extension API 3"):
+    with pytest.raises(RuntimeError, match="extension API 4"):
         extensions.load(Settings(extensions="tests.old_extension"))
     with pytest.raises(ModuleNotFoundError):
         extensions.load(Settings(extensions="tests.no_such_extension"))
@@ -47,8 +49,11 @@ def test_the_last_policy_decides_and_the_default_refuses_nothing() -> None:
     assert extensions.web_features([Extension("a", API, web_features={"billing": True, "x": True}), Extension("b", API, web_features={"x": False})]) == {"billing": True, "x": False}
     default = Policy()
     now = datetime.now(UTC)
-    said = [asyncio.run(c) for c in (default.may_use(None, "u"), default.may_pair(None, "u"), default.may_call(None, "u", "l", now), default.may_share(None, "u"), default.storage_quota(None, "u"))]
-    assert said == [None, None, None, None, None]
+    said = [asyncio.run(c) for c in (
+        default.may_use(None, "u"), default.may_pair(None, "u"), default.may_call(None, "u", "l", now), default.may_share(None, "u"),
+        default.may_tool_call(None, "u", now), default.tool_called(None, "u", now), default.storage_quota(None, "u"),
+    )]
+    assert said == [None] * 7
 
 
 def test_without_an_extension_the_pages_get_no_billing(ui_dist: Path) -> None:
@@ -126,6 +131,53 @@ def test_wysebee_assistant_and_tasks_say_the_policys_refusal(client: TestClient,
     with create_engine(migrated_db_url).begin() as conn:
         status, output = conn.execute(text("SELECT status, output FROM user_task_runs WHERE task_id = :t"), {"t": task_id}).one()
     assert status == "failed" and "Choose a plan." in output
+
+
+@needs_db
+def test_tools_that_count_are_asked_about_first_and_told_once_counted(client: TestClient, person, migrated_db_url: str, caplog, monkeypatch) -> None:
+    me = person("no-tool")
+    auth = _signed(client, me)
+    agent = _agent(client, me, "helper", {"label": "Helper"})
+    # Showing what there is costs nothing, so it is never refused.
+    assert _call(client, auth, "list_agents", {})["isError"] is False
+    for tool, args in (("list_tasks", {}), ("list_database_connections", {"agent": "x"})):
+        assert _call(client, auth, tool, args)["content"][0]["text"] != "No credits left.", tool
+    # A tool that counts says the refusal and never runs; an agent's is kept for Activity.
+    for tool, args in (("read_document", {}), ("call_agent_read_tool", {"agent": "helper", "tool": "t", "arguments": {"a": 1}})):
+        got = _call(client, auth, tool, args)
+        assert got["isError"] is True and got["content"][0]["text"] == "No credits left.", tool
+    with create_engine(migrated_db_url).begin() as conn:
+        kept = conn.execute(text("SELECT outcome, detail FROM agent_tool_calls WHERE user_id = :u"), {"u": me["X-Test-User"]}).all()
+    assert [tuple(r) for r in kept] == [("refused", "No credits left.")]
+    # A task's step: the run says why, and the tool never runs.
+    ran: list = []
+
+    class Box:
+        offered = {"t"}
+
+        async def run(self, call):
+            ran.append(call)
+
+    async def box(*_args, **_kwargs):
+        return Box()
+
+    monkeypatch.setattr(cloud_tools, "toolbox", box)
+    task_id = _task(client, me, "t", "Check", {"steps": [{"agent_id": agent, "tool": "t"}], "trigger": {"type": "manual"}})
+    client.portal.call(task_runner.run_task, client.app.state, me["X-Test-User"], task_id, "manual")
+    with create_engine(migrated_db_url).begin() as conn:
+        output = conn.execute(text("SELECT output FROM user_task_runs WHERE task_id = :t"), {"t": task_id}).scalar()
+    assert "No credits left." in output and ran == []
+    # Counted: the policy is told; its failure is logged, and the count kept.
+    fine, broken = person("fine")["X-Test-User"], person("bad-books")["X-Test-User"]
+    fake_extension.CALLED.clear()
+    # Running the migrations (alembic's logging config) switches existing loggers off.
+    monkeypatch.setattr(tool_calls.logger, "disabled", False)
+    caplog.set_level(logging.WARNING)
+    client.portal.call(tool_calls.count_one, client.app.state, fine)
+    client.portal.call(tool_calls.count_one, client.app.state, broken)
+    assert fake_extension.CALLED == [fine]
+    assert "tool_call_policy_failed: RuntimeError" in caplog.text
+    assert client.get("/api/v1/tool-calls", headers={"X-Test-User": broken}).json()["count"] == 1
 
 
 @needs_db

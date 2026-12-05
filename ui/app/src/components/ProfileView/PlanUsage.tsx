@@ -39,8 +39,9 @@ function Meter({ label, text, used, limit }: { label: string; text: string; used
  * What the person's plan gives and how much of it they use (`GET /api/v1/plan`): devices
  * paired against the plan's, devices online now against how many may be at once, and this
  * month's relay traffic — what passes between their AI app and their devices through Wysebee
- * Cloud — against the month's allowance, with the day it starts over (the 1st, UTC). Nothing
- * without a plan.
+ * Cloud — against the month's allowance, with the day it starts over (the 1st, UTC); and, where
+ * the plan has them, the month's credits spent (a credit is one tool call) and any bonus credits
+ * left, which never start over and are spent first. Nothing without a plan.
  */
 export function PlanUsage({ status }: { status: PlanStatus }) {
   const { t, i18n } = useTranslation();
@@ -72,6 +73,22 @@ export function PlanUsage({ status }: { status: PlanStatus }) {
           limit={limits.relay_bytes}
         />
         <p className={cn(muted, "text-xs")}>{t("profile.usage.relayWhat", { date: resets })}</p>
+        {limits.credits !== undefined && usage.credits !== undefined && (
+          <>
+            <Meter
+              label={t("profile.usage.creditsLabel")}
+              text={t("profile.usage.credits", { used: number(usage.credits), limit: number(limits.credits) })}
+              used={usage.credits}
+              limit={limits.credits}
+            />
+            {!!usage.bonus_credits && (
+              <p className="text-sm font-medium" data-testid="bonus-credits">
+                {t("profile.usage.bonus", { count: usage.bonus_credits, credits: number(usage.bonus_credits) })}
+              </p>
+            )}
+            <p className={cn(muted, "text-xs")}>{t("profile.usage.creditsWhat", { date: resets })}</p>
+          </>
+        )}
       </div>
     </section>
   );

@@ -222,6 +222,10 @@ async def _step(state: Any, user_id: str, step: dict[str, Any]) -> tuple[str, bo
         box = await cloud_tools.toolbox(state, session, user_id, found)
     if tool not in box.offered:
         return f"@{agent} has no tool named {tool} now.", True, agent
+    # One that counts: the deployment may say no (apps/cloud/tool_calls.py).
+    said = await tool_calls.may_call(state, user_id)
+    if said is not None:
+        return said.detail, True, agent
     arguments = step.get("arguments") if isinstance(step.get("arguments"), dict) else {}
     try:
         out = await asyncio.wait_for(box.run({"id": None, "name": tool, "arguments": arguments}), timeout=state.settings.mcp_call_wait_seconds)

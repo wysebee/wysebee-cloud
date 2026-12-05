@@ -33,6 +33,7 @@
       "perMonth": "{{price}} / mois",
       "free": "Gratuit",
       "planDevices": "{{devices}} appareils enregistrés, {{online}} en ligne à la fois",
+      "planCredits": "{{credits}} crédits par mois (1 crédit = 1 appel d'outil)",
       "planRelay": "{{size}} de trafic relayé par mois",
       "planStorage": "{{size}} de stockage",
       "planPublicPages": "Partage public des pages",
@@ -62,7 +63,13 @@
       "onlineLabel": "Appareils en ligne",
       "relay": "{{used}} sur {{limit}} de trafic relayé ce mois-ci",
       "relayLabel": "Trafic relayé",
-      "relayWhat": "Le trafic relayé est ce qui passe entre votre application d'IA et vos appareils via Wysebee Cloud. Il repart de zéro le {{date}}."
+      "relayWhat": "Le trafic relayé est ce qui passe entre votre application d'IA et vos appareils via Wysebee Cloud. Il repart de zéro le {{date}}.",
+      "credits": "{{used}} crédits sur {{limit}} utilisés ce mois-ci",
+      "creditsLabel": "Crédits",
+      "bonus_one": "Plus {{credits}} crédit bonus, utilisé en premier — il n'expire jamais",
+      "bonus_other": "Plus {{credits}} crédits bonus, utilisés en premier — ils n'expirent jamais",
+      "bonus_many": "Plus {{credits}} crédits bonus, utilisés en premier — ils n'expirent jamais",
+      "creditsWhat": "Un crédit correspond à un appel d'outil que votre application d'IA fait via Wysebee. Les crédits de votre forfait repartent de zéro le {{date}}."
     },
     "paywall": {
       "title": "Choisissez un forfait pour commencer à utiliser Wysebee Cloud",
