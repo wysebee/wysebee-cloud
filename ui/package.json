@@ -2,7 +2,7 @@
   "name": "wysebee-cloud-ui",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "1.43.0",
+  "version": "1.43.1",
   "type": "module",
   "scripts": {
     "dev": "vite -c cloud/vite.config.ts",
