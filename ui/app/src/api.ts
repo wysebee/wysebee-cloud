@@ -835,13 +835,12 @@ export interface Subscription {
 /** A plan's id, as the server's billing extension names it. */
 export type PlanId = string;
 
-/** What a plan gives: devices paired (`devices`) and online at once (`online`), relay traffic
- * a calendar month (`relay_bytes`) and file storage (`storage`), in bytes — and credits a
+/** What a plan gives: devices paired (`devices`) and online at once (`online`), file storage
+ * (`storage`, in bytes) and credits a
  * calendar month (`credits`, one per tool call; absent where the server sets no such limit). */
 export interface PlanLimits {
   devices: number;
   online: number;
-  relay_bytes: number;
   storage: number;
   credits?: number;
 }
@@ -885,7 +884,7 @@ export interface PlanStatus {
   limits: PlanLimits | null;
   /** `credits`: the plan's credits spent this month; `bonus_credits`: bonus credits left (never
    * start over, spent first). Both absent where the server has no credits. */
-  usage: { devices: number; online: number; relay_bytes: number; credits?: number; bonus_credits?: number; month: string; resets_at: string };
+  usage: { devices: number; online: number; credits?: number; bonus_credits?: number; month: string; resets_at: string };
 }
 
 export function fetchPlan(): Promise<PlanStatus> {

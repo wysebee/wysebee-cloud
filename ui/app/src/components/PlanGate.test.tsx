@@ -20,11 +20,11 @@ useFetchTransport();
 
 const PLAN = "GET /api/v1/account/plan";
 const GB = 1024 ** 3;
-const usage = { devices: 0, online: 0, relay_bytes: 0, month: "2026-11", resets_at: "2026-12-01T00:00:00+00:00" };
+const usage = { devices: 0, online: 0, month: "2026-11", resets_at: "2026-12-01T00:00:00+00:00" };
 const unpaid = { plan: null, paid: false, required: true, allowed: false, billing_url: "/app/#/account/billing", limits: null, usage };
-const paid = { ...unpaid, plan: "small", paid: true, allowed: true, limits: { devices: 3, online: 2, relay_bytes: 5 * GB, storage: 5 * GB } };
+const paid = { ...unpaid, plan: "small", paid: true, allowed: true, limits: { devices: 3, online: 2, storage: 5 * GB } };
 const billing = {
-  plans: [{ id: "small", name: "Small", amount: 500, currency: "usd", buy_url: "https://pay.example/small", devices: 3, online: 2, relay_bytes: 5 * GB, storage: 5 * GB }],
+  plans: [{ id: "small", name: "Small", amount: 500, currency: "usd", buy_url: "https://pay.example/small", devices: 3, online: 2, storage: 5 * GB }],
   current: null,
   manage_url: null,
   subscription: null,

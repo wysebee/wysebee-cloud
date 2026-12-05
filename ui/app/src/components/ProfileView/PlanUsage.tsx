@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn, muted } from "@shared/cn";
 import type { PlanStatus } from "../../api";
-import { formatBytes } from "./StorageUsage";
 
 /** How full a meter is, 0–100 (past the limit is a full bar; no limit, an empty one). */
 export function percentOf(used: number, limit: number): number {
@@ -37,18 +36,16 @@ function Meter({ label, text, used, limit }: { label: string; text: string; used
 
 /**
  * What the person's plan gives and how much of it they use (`GET /api/v1/plan`): devices
- * paired against the plan's, devices online now against how many may be at once, and this
- * month's relay traffic — what passes between their AI app and their devices through Wysebee
- * Cloud — against the month's allowance, with the day it starts over (the 1st, UTC); and, where
- * the plan has them, the month's credits spent (a credit is one tool call) and any bonus credits
- * left, which never start over and are spent first. Nothing without a plan.
+ * paired against the plan's, devices online now against how many may be at once and, where the
+ * plan has them, the month's credits spent (a credit is one tool call) with the day they start
+ * over (the 1st, UTC), and any bonus credits left, which never start over and are spent first.
+ * Nothing without a plan.
  */
 export function PlanUsage({ status }: { status: PlanStatus }) {
   const { t, i18n } = useTranslation();
   const { limits, usage } = status;
   if (!limits) return null;
   const number = (n: number) => n.toLocaleString(i18n.language);
-  const size = (n: number) => formatBytes(n, i18n.language);
   const resets = new Date(usage.resets_at).toLocaleDateString(i18n.language, { month: "long", day: "numeric", timeZone: "UTC" });
   return (
     <section className="max-w-2xl" aria-label={t("profile.usage.title")}>
@@ -66,13 +63,6 @@ export function PlanUsage({ status }: { status: PlanStatus }) {
           used={usage.online}
           limit={limits.online}
         />
-        <Meter
-          label={t("profile.usage.relayLabel")}
-          text={t("profile.usage.relay", { used: size(usage.relay_bytes), limit: size(limits.relay_bytes) })}
-          used={usage.relay_bytes}
-          limit={limits.relay_bytes}
-        />
-        <p className={cn(muted, "text-xs")}>{t("profile.usage.relayWhat", { date: resets })}</p>
         {limits.credits !== undefined && usage.credits !== undefined && (
           <>
             <Meter

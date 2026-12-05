@@ -35,7 +35,7 @@ export function subscriptionLine(sub: Subscription | null): { key: string; withD
 /**
  * Account → **Billing**, where the server serves plans (an extension's `features.billing`,
  * cloud/auth.ts): the person's plan and how much of it they use — devices paired and online,
- * this month's relay traffic, their file storage — then the **plans** as the server lists them
+ * their credits this month, their file storage — then the **plans** as the server lists them
  * (`GET /api/v1/billing`: names, prices, what each gives, any free trial), each with
  * **Subscribe** (**Start free trial** where its link starts with one) while the person has none, the one they are on marked — **Manage subscription** (the payment
  * provider's customer portal: switch plan, cancel, change the card) once they have one, and
@@ -155,7 +155,7 @@ export function BillingTab() {
 }
 
 /** One plan: its name, price ("Free" for none), devices, credits a month (when the server says),
- * relay traffic, file storage and
+ * file storage and
  * whether it shares pages publicly (when the server says); "Current plan" on the
  * one the person is on, else Subscribe when it can be chosen — Start free trial, and how long
  * the trial is, when its link starts with one. */
@@ -184,7 +184,6 @@ function PlanCard({ plan, current }: { plan: Plan; current: boolean }) {
       <ul className={cn(muted, "flex-1 space-y-1 text-xs")}>
         <li>{t("profile.billing.planDevices", { devices: number(plan.devices), online: number(plan.online) })}</li>
         {plan.credits !== undefined && <li>{t("profile.billing.planCredits", { credits: number(plan.credits) })}</li>}
-        <li>{t("profile.billing.planRelay", { size: size(plan.relay_bytes) })}</li>
         {!!plan.storage && <li>{t("profile.billing.planStorage", { size: size(plan.storage) })}</li>}
         {plan.public_pages !== undefined && <li>{t(plan.public_pages ? "profile.billing.planPublicPages" : "profile.billing.planPrivatePages")}</li>}
       </ul>
