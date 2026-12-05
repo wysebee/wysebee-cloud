@@ -17,16 +17,16 @@ const SMALL = "https://pay.example/small?ref=abc";
 const LARGE = "https://pay.example/large?ref=abc";
 const PORTAL = "https://pay.example/portal";
 const plans = (subscribed = false) => [
-  { id: "small", name: "Small", amount: 500, currency: "usd", buy_url: subscribed ? null : SMALL, devices: 2, online: 1, relay_bytes: GB, storage: 2 * GB },
-  { id: "large", name: "Large", amount: 1500, currency: "usd", buy_url: subscribed ? null : LARGE, devices: 8, online: 4, relay_bytes: 10 * GB, storage: 10 * GB },
+  { id: "small", name: "Small", amount: 500, currency: "usd", buy_url: subscribed ? null : SMALL, devices: 2, online: 1, storage: 2 * GB },
+  { id: "large", name: "Large", amount: 1500, currency: "usd", buy_url: subscribed ? null : LARGE, devices: 8, online: 4, storage: 10 * GB },
 ];
 const payment = (id: string, status: string) => ({ id, created_at: "2026-11-04T10:00:00+00:00", month: "2026-11", amount: 500, currency: "usd", status });
 const subscription = (over: Record<string, unknown> = {}) => ({ status: "active", active: true, plan: "small", cancel_at_period_end: false, current_period_end: "2026-12-04T10:00:00+00:00", ...over });
 const none = { plans: plans(), current: null, manage_url: null, subscription: null, purchases: [] };
 const onSmall = (over: Record<string, unknown> = {}) => ({ plans: plans(true), current: "small", manage_url: PORTAL, subscription: subscription(over), purchases: [] });
-const usage = { devices: 1, online: 1, relay_bytes: 512 * 1024 ** 2, month: "2026-11", resets_at: "2026-12-01T00:00:00+00:00" };
-const unpaid = { plan: null, paid: false, required: true, allowed: false, billing_url: "/app/#/account/billing", limits: null, usage: { ...usage, devices: 0, online: 0, relay_bytes: 0 } };
-const small = { plan: "small", paid: true, required: true, allowed: true, billing_url: "/app/#/account/billing", limits: { devices: 2, online: 1, relay_bytes: GB, storage: 2 * GB }, usage };
+const usage = { devices: 1, online: 1, month: "2026-11", resets_at: "2026-12-01T00:00:00+00:00" };
+const unpaid = { plan: null, paid: false, required: true, allowed: false, billing_url: "/app/#/account/billing", limits: null, usage: { ...usage, devices: 0, online: 0 } };
+const small = { plan: "small", paid: true, required: true, allowed: true, billing_url: "/app/#/account/billing", limits: { devices: 2, online: 1, storage: 2 * GB }, usage };
 const storage = { used: GB, limit: 2 * GB, files: 3, parts: [] };
 
 afterEach(() => vi.useRealTimers());
@@ -39,14 +39,12 @@ describe("BillingTab", () => {
     expect(within(small_).getByText("Small")).toBeTruthy();
     expect(within(small_).getByText("$5.00 / month")).toBeTruthy();
     expect(within(small_).getByText("2 registered devices, 1 online at once")).toBeTruthy();
-    expect(within(small_).getByText("1 GB of relay traffic a month")).toBeTruthy();
     expect(within(small_).getByText("2 GB of storage")).toBeTruthy();
     expect(within(small_).getByRole("link", { name: "Subscribe" }).getAttribute("href")).toBe(SMALL);
     const large = screen.getByTestId("plan-large");
     expect(within(large).getByText("Large")).toBeTruthy();
     expect(within(large).getByText("$15.00 / month")).toBeTruthy();
     expect(within(large).getByText("8 registered devices, 4 online at once")).toBeTruthy();
-    expect(within(large).getByText("10 GB of relay traffic a month")).toBeTruthy();
     expect(within(large).getByText("10 GB of storage")).toBeTruthy();
     expect(within(large).getByRole("link", { name: "Subscribe" }).getAttribute("href")).toBe(LARGE);
     expect(screen.queryByText("Current plan")).toBeNull();
@@ -56,7 +54,7 @@ describe("BillingTab", () => {
   });
 
   it("shows a free plan as Free, with no Subscribe, and says which plans share pages publicly", async () => {
-    const free = { id: "free", name: "Free", amount: 0, currency: "usd", buy_url: null, devices: 2, online: 1, relay_bytes: GB, storage: GB, public_pages: false };
+    const free = { id: "free", name: "Free", amount: 0, currency: "usd", buy_url: null, devices: 2, online: 1, storage: GB, public_pages: false };
     const listed = [free, ...plans().map((p) => ({ ...p, public_pages: true }))];
     mockFetch({ [PLAN]: { ...small, plan: "free", paid: false }, [STORAGE]: storage, [BILLING]: { ...none, plans: listed, current: "free" } });
     render(<BillingTab />);
@@ -109,9 +107,8 @@ describe("BillingTab", () => {
     expect(screen.getByText("Your Small plan renews on Dec 4, 2026.")).toBeTruthy();
     expect(await screen.findByText("1 of 2 registered devices")).toBeTruthy();
     expect(screen.getByText("1 of 1 devices online now")).toBeTruthy();
-    expect(screen.getByText("512 MB of 1 GB relay traffic this month")).toBeTruthy();
-    expect(screen.getByText(/It starts over on December 1\./)).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Relay traffic" }).getAttribute("aria-valuenow")).toBe(String(512 * 1024 ** 2));
+    expect(screen.queryByText(/relay traffic/i)).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Relay traffic" })).toBeNull();
     expect(await screen.findByText("1 GB of 2 GB used")).toBeTruthy();
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((r) => within(r).getAllByRole("cell").map((c) => c.textContent))).toEqual([
@@ -194,7 +191,7 @@ describe("BillingTab", () => {
   });
 
   it("colours a bar amber near its limit and red at it, and shows no usage without a plan", () => {
-    const near = { ...small, usage: { ...usage, devices: 2, online: 1, relay_bytes: 0.85 * GB } };
+    const near = { ...small, limits: { ...small.limits, credits: 100 }, usage: { ...usage, devices: 2, online: 1, credits: 85 } };
     const { container, unmount } = render(<PlanUsage status={near as never} />);
     const bars = [...container.querySelectorAll('[role="progressbar"] > div')].map((b) => b.className);
     expect(bars[0]).toContain("bg-red-500");
